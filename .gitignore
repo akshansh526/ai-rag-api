@@ -1,0 +1,8 @@
+.env
+api-key
+venv/
+__pycache__/
+*.pyc
+uploads/
+.idea/
+.vscode/
