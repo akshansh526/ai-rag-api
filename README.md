@@ -1,528 +1,776 @@
-# AI RAG Project — Easy Guide
+AI RAG PROJECT — COMPLETE GUIDE
 
-## 1. What this project does
+1. PROJECT OVERVIEW
 
-This is a private PDF question-answering application.
+AI RAG is a private multi-user PDF question-answering application.
 
-Simple flow:
+Basic flow:
 
-```text
 User uploads PDF
-        ↓
-Text is taken from the PDF
-        ↓
-Text is split into small chunks
-        ↓
+    ->
+Text is extracted from the PDF
+    ->
+Text is split into smaller chunks
+    ->
 Each chunk is converted into an embedding
-        ↓
-Embedding is saved in PostgreSQL + pgvector
-        ↓
+    ->
+Embeddings are stored in PostgreSQL + pgvector
+    ->
 User asks a question
-        ↓
-Relevant chunks are found
-        ↓
-Ollama/Qwen writes an answer using only those chunks
-```
+    ->
+Relevant chunks are retrieved using semantic search
+    ->
+Ollama/Qwen generates an answer using only the retrieved context
 
-The project also has login, user-wise document security, document management, chat history, source details, and a React frontend.
+The project also includes authentication, user-specific document security, document management, chat history, source information, and a React frontend.
 
----
+2. TECHNOLOGY STACK
 
-## 2. Main technologies
+FastAPI
+    Backend REST API
 
-| Tool | Why it is used |
-|---|---|
-| FastAPI | Backend API |
-| React + Vite | Browser frontend |
-| PostgreSQL | Main database |
-| pgvector | Saves/searches embeddings |
-| Ollama | Runs the local AI models |
-| `qwen2.5:1.5b` | Writes answers |
-| `embeddinggemma` | Creates embeddings |
-| SQLAlchemy | Talks to the database |
-| Alembic | Updates database tables safely |
+React + Vite
+    Browser frontend
 
----
+PostgreSQL
+    Main relational database
 
-## 3. Project folders
+pgvector
+    Vector storage and semantic similarity search
 
-```text
-Documents/
-├── ai-ragapi/                 # FastAPI backend
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── documents.py   # Upload, list, detail, delete PDFs
-│   │   │   └── chats.py       # Create, list, read, delete chats
-│   │   ├── routers/auth.py    # Register and login endpoints
-│   │   ├── services/          # PDF, chunking, embedding, search, RAG logic
-│   │   ├── models.py          # Database tables
-│   │   ├── schema.py          # Request/response shapes
-│   │   ├── database.py        # Database connection
-│   │   ├── config.py          # Reads values from .env
-│   │   └── main.py            # Starts FastAPI and all routes
-│   ├── alembic/               # Database migration history
-│   ├── uploads/               # Uploaded PDFs stored on disk
-│   ├── .env                   # Secret local settings; never upload to GitHub
-│   └── venv/                  # Python virtual environment
-│
-└── ai-rag-ui/                 # React + Vite frontend
-    ├── src/App.jsx            # Main UI
-    ├── src/App.css            # UI styling
-    └── package.json           # Frontend packages and commands
-```
+Ollama
+    Local AI model runtime
 
-> Important: In Python files, the **uncommented code at the bottom** is the active code. Earlier commented code is only old history and can be removed later after taking a backup.
+Qwen 2.5 1.5B
+    Answer generation
 
----
+EmbeddingGemma
+    Embedding generation
 
-## 4. Features currently built
+SQLAlchemy
+    Database ORM
 
-### Authentication
+Alembic
+    Database migrations
+
+JWT
+    Authentication
+
+3. PROJECT STRUCTURE
+
+Backend:
+
+ai-ragapi/
+    app/
+        api/
+            documents.py
+            chats.py
+
+        routers/
+            auth.py
+
+        services/
+            embedding_services.py
+            search_service.py
+            rag_services.py
+            other service files
+
+        models.py
+        schema.py
+        database.py
+        config.py
+        main.py
+
+    alembic/
+    uploads/
+    .env
+    .gitignore
+    README.md
+    requirements.txt
+
+Frontend:
+
+ai-rag-ui/
+    src/
+        App.jsx
+        App.css
+        other frontend files
+
+    public/
+    package.json
+    vite.config.js
+    README.md
+
+Important:
+Never upload .env, venv, uploads, node_modules, or other private/generated files to GitHub.
+
+4. FEATURES
+
+AUTHENTICATION
 
 - User registration
 - User login
 - JWT token authentication
-- Every API request uses `Authorization: Bearer <token>`
+- Password hashing
+- Protected API endpoints
+- User-specific data access
+- Authorization using Bearer tokens
 
-### Document management
+DOCUMENT MANAGEMENT
 
-- Upload only PDF files
-- 10 MB upload limit
-- Each physical PDF gets a unique stored filename
+- PDF upload
+- Maximum upload size of 10 MB
+- Unique stored filenames
+- Document processing status
 - List current user's documents
 - Read document details
-- Delete a document, its chunks, and its stored PDF file
-- One user cannot see another user's documents
+- Delete documents
+- Delete document chunks
+- Delete stored PDF files
+- One user cannot access another user's documents
 
-### RAG answers
+RAG ANSWERS
 
-- User-wise semantic search
-- Optional document-wise search using `document_id`
+- PDF text extraction
+- Text chunking
+- Embedding generation
+- PostgreSQL + pgvector storage
+- Semantic search
+- User-specific search
+- Optional document-specific search
 - Answers based only on uploaded PDF content
-- Source data returned with chunk ID, filename, document ID, and distance
-- Short direct answers
+- Source information returned with answers
+- Chunk ID, filename, document ID, and similarity distance returned
 
-### Chat
+CHAT
 
 - Create chats
-- View old chats
+- List chats
+- Read chat history
 - Delete chats
-- Questions and answers save automatically
-- Last few chat messages help with follow-up questions
+- Questions and answers saved automatically
+- Recent chat messages can be used for follow-up questions
+- Source information is preserved with answers
 
-### Performance and streaming
+PERFORMANCE AND STREAMING
 
-- Uses top 2 chunks instead of sending too much text
-- Limits chunk context and answer length
-- Keeps the Qwen model loaded for 10 minutes
-- `/ask/stream` sends answer tokens gradually
+- Top relevant chunks are selected
+- Context size is limited
+- Answer length is limited
+- Qwen model can remain loaded for a period of time
+- /ask/stream sends answer tokens gradually
 
-### Upload processing status
+UPLOAD PROCESSING STATUS
 
-- New uploads start as `processing`
-- Embeddings are created in a FastAPI background task
-- When complete, status becomes `ready`
-- If embedding fails, status becomes `failed`
+New uploads start as:
 
----
+processing
 
-## 5. Requirements before running
+After successful embedding generation:
 
-Install these first:
+ready
+
+If processing fails:
+
+failed
+
+Embedding generation currently runs as a FastAPI background task.
+
+5. REQUIREMENTS
+
+Install these before running the project:
 
 1. Python 3.11 or 3.12
-2. PostgreSQL with the `vector` extension enabled
-3. Ollama
-4. Node.js (for the React frontend)
+2. PostgreSQL
+3. PostgreSQL pgvector extension
+4. Ollama
+5. Node.js
 
-Pull the local AI models:
+6. OLLAMA SETUP
 
-```bash
+Pull the required models:
+
 ollama pull qwen2.5:1.5b
 ollama pull embeddinggemma
-```
 
-Start Ollama if it is not already running:
+Start Ollama:
 
-```bash
 ollama serve
-```
 
----
+Check installed models:
 
-## 6. Backend setup
+ollama list
 
-Open a terminal in the backend folder:
+The expected models are:
 
-```bash
+qwen2.5:1.5b
+embeddinggemma
+
+7. BACKEND SETUP
+
+Open a terminal in the backend directory:
+
 cd C:\Users\AKSHANSH KASHYAP\Documents\ai-ragapi
-```
 
 Activate the virtual environment:
 
-```powershell
-.\venv\Scripts\Activate.ps1
-```
+.
+env\Scripts\Activate.ps1
 
-Your `.env` file needs at least:
+Install dependencies:
 
-```env
+pip install -r requirements.txt
+
+8. ENVIRONMENT VARIABLES
+
+Create a .env file in the backend project.
+
+Example:
+
 DATABASE_URL=postgresql+asyncpg://YOUR_USER:YOUR_PASSWORD@localhost:5432/YOUR_DATABASE
+
+SECRET_KEY=your-long-random-secret
+
 OPENAI_API_KEY=not-used-for-current-ollama-setup
-```
 
-`OPENAI_API_KEY` is still required by the current settings file, even though the active embedding code uses Ollama. A placeholder value is enough until the project is cleaned up.
+Never commit the real .env file to GitHub.
 
-Apply database migrations:
+If the current settings class requires OPENAI_API_KEY, a placeholder value can be used while the project is using Ollama instead of OpenAI.
 
-```bash
+9. DATABASE MIGRATIONS
+
+Run:
+
 alembic upgrade head
-```
 
-Start the backend:
+This applies all existing Alembic database migrations.
 
-```bash
+10. START THE BACKEND
+
+Run:
+
 uvicorn app.main:app --reload
-```
 
-Open Swagger API testing page:
+Backend address:
 
-```text
+http://127.0.0.1:8000
+
+Swagger documentation:
+
 http://127.0.0.1:8000/docs
-```
 
----
-
-## 7. Frontend setup
+11. FRONTEND SETUP
 
 Open another terminal:
 
-```bash
 cd C:\Users\AKSHANSH KASHYAP\Documents\ai-rag-ui
+
+Install frontend dependencies:
+
+npm install
+
+Start the development server:
+
 npm run dev
-```
 
-Open the URL shown in the terminal, usually:
+The frontend normally runs at:
 
-```text
 http://localhost:5173
-```
 
-The frontend lets a user:
+12. FRONTEND FEATURES
 
-1. Register or log in
-2. Upload a PDF
-3. Wait for its status to become `ready`
-4. Create/select a chat
-5. Ask questions
-6. See the answer and its source PDF
+The React frontend allows the user to:
 
-The backend allows browser requests from:
+1. Register
+2. Login
+3. Upload a PDF
+4. Wait until the document becomes ready
+5. Create or select a chat
+6. Ask questions
+7. See AI answers
+8. See source information for answers
+9. Manage documents
+10. Manage conversations
 
-```text
+FastAPI CORS should allow the frontend origin, such as:
+
 http://localhost:5173
 http://127.0.0.1:5173
-```
 
-This is configured using FastAPI CORS middleware in `app/main.py`.
+13. AUTHENTICATION FLOW
 
----
+Register:
 
-## 8. How to test in Swagger
-
-### Step 1: Register or login
-
-Use:
-
-```text
 POST /auth/register
+
+Login:
+
 POST /auth/login
-```
 
-Example body:
+Example request:
 
-```json
 {
-  "email": "aksh@example.com",
-  "password": "your-password"
+    "email": "aksh@example.com",
+    "password": "your-password"
 }
-```
 
-Copy `access_token` from the response.
+The login response contains an access token.
 
-Click **Authorize** in Swagger and enter:
+For protected requests use:
 
-```text
-Bearer YOUR_ACCESS_TOKEN
-```
+Authorization: Bearer YOUR_ACCESS_TOKEN
 
-### Step 2: Upload document
+In Swagger, click Authorize and provide the token in the expected Bearer format.
 
-Use:
+14. DOCUMENT UPLOAD FLOW
 
-```text
+Upload:
+
 POST /documents/upload
-```
 
-The response gives a `document_id` and says `processing`.
+The response provides a document ID and initially indicates that processing is taking place.
 
-### Step 3: Wait until ready
+Check the document:
 
-Use:
-
-```text
 GET /documents/{document_id}
-```
 
 Wait until:
 
-```json
-{
-  "processing_status": "ready"
-}
-```
+processing_status = ready
 
-### Step 4: Create a chat
+The document should also have a positive chunk count.
 
-Use:
+15. CHAT FLOW
 
-```text
+Create a chat:
+
 POST /chats
-```
 
 Example:
 
-```json
 {
-  "title": "Work order questions"
+    "title": "Work order questions"
 }
-```
 
-Copy the returned chat ID.
+The response returns a chat ID.
 
-### Step 5: Ask a question
+Ask a question:
 
-Use:
-
-```text
 POST /ask
-```
 
 Example:
 
-```json
 {
-  "question": "What are the payment terms?",
-  "document_id": 13,
-  "chat_id": 1
+    "question": "What are the payment terms?",
+    "document_id": 13,
+    "chat_id": 1
 }
-```
 
-If `document_id` is not sent, the search looks across all ready documents owned by the logged-in user.
+If document_id is omitted, the search can be performed across all ready documents owned by the logged-in user.
 
-### Step 6: Read the chat
+Read the chat:
 
-Use:
-
-```text
 GET /chats/1
-```
 
-It returns saved user questions, assistant answers, selected document ID, and sources.
+Delete the chat:
 
----
+DELETE /chats/1
 
-## 9. Important API endpoints
+16. API ENDPOINTS
 
-| Endpoint | Use |
-|---|---|
-| `POST /auth/register` | Create account and receive token |
-| `POST /auth/login` | Log in and receive token |
-| `POST /documents/upload` | Upload a PDF |
-| `GET /documents` | List current user's PDFs |
-| `GET /documents/{id}` | Get one PDF's detail/status |
-| `DELETE /documents/{id}` | Delete PDF, chunks, and stored file |
-| `POST /chats` | Create chat |
-| `GET /chats` | List chats |
-| `GET /chats/{id}` | Read chat messages |
-| `DELETE /chats/{id}` | Delete chat |
-| `POST /ask` | Get normal full answer |
-| `POST /ask/stream` | Get answer token-by-token |
+POST /auth/register
+Create an account and receive an authentication token.
 
----
+POST /auth/login
+Log in and receive an authentication token.
 
-## 10. Database tables in easy words
+POST /documents/upload
+Upload a PDF.
 
-| Table | Stores |
-|---|---|
-| `users` | Email and hashed password |
-| `documents` | PDF name, full extracted text, owner, physical stored filename, processing status |
-| `document_chunks` | Small pieces of each PDF and their vector embedding |
-| `chats` | A conversation belonging to one user |
-| `chat_messages` | User questions, AI answers, and answer sources |
+GET /documents
+List the current user's documents.
+
+GET /documents/{id}
+Get document details and processing status.
+
+DELETE /documents/{id}
+Delete a document, its chunks, and stored file.
+
+POST /chats
+Create a chat.
+
+GET /chats
+List chats.
+
+GET /chats/{id}
+Read chat messages.
+
+DELETE /chats/{id}
+Delete a chat.
+
+POST /ask
+Return a complete AI answer.
+
+POST /ask/stream
+Return the answer progressively as tokens are generated.
+
+17. HOW THE RAG PIPELINE WORKS
+
+When the user asks a question:
+
+Step 1:
+The question is converted into an embedding using EmbeddingGemma.
+
+Step 2:
+PostgreSQL + pgvector compares the question vector with stored document chunk vectors.
+
+Step 3:
+Only documents belonging to the authenticated user are searched.
+
+Step 4:
+If document_id is supplied, the search is additionally restricted to that document.
+
+Step 5:
+The top relevant chunks are selected.
+
+Step 6:
+The selected chunks are provided to Qwen 2.5 1.5B.
+
+Step 7:
+Qwen generates an answer using the supplied document context.
+
+Step 8:
+The API returns the answer and source information.
+
+The user ID filter is critical because it prevents one user from retrieving another user's documents.
+
+18. SEMANTIC SEARCH
+
+Each PDF is divided into smaller chunks.
+
+Every chunk is converted into a vector embedding.
+
+The embedding is stored in PostgreSQL using pgvector.
+
+When a question is asked, the question is also converted into an embedding.
+
+pgvector calculates similarity/distance between the question and stored chunks.
+
+The most relevant chunks are returned to the RAG system.
+
+Smaller distance generally means a more relevant match when using the configured distance metric.
+
+19. EXAMPLE /ask RESPONSE
+
+Example:
+
+{
+    "answer": "The document says payment is due within 30 days.",
+    "sources": [
+        {
+            "chunk_id": 24,
+            "document_id": 13,
+            "filename": "work_order.pdf",
+            "distance": 0.18
+        }
+    ]
+}
+
+20. DATABASE DESIGN
+
+Main tables:
+
+users
+    Stores email and hashed password.
+
+documents
+    Stores PDF information, extracted text, owner, stored filename, and processing status.
+
+document_chunks
+    Stores document chunks and vector embeddings.
+
+chats
+    Stores conversations belonging to users.
+
+chat_messages
+    Stores questions, answers, selected document information, and sources.
 
 Relationships:
 
-```text
 One user
- ├── many documents
- │    └── many document chunks
- └── many chats
-      └── many chat messages
-```
+    |
+    +-- many documents
+    |       |
+    |       +-- many document chunks
+    |
+    +-- many chats
+            |
+            +-- many chat messages
 
-Deleting a document deletes its chunks. Deleting a chat deletes its messages. Deleting a user deletes their documents and chats.
+Deleting a document also deletes its chunks.
 
----
+Deleting a chat also deletes its messages.
 
-## 11. How RAG search works
+Deleting a user should delete the user's documents and chats according to the configured database relationships.
 
-When a user asks a question:
+21. SECURITY
 
-1. The question is converted into an embedding by `embeddinggemma`.
-2. PostgreSQL compares that embedding with saved chunk embeddings using cosine distance.
-3. Search only includes documents where `Document.user_id == current_user.id`.
-4. If `document_id` is provided, search adds that filter too.
-5. Top matching chunks go to `qwen2.5:1.5b`.
-6. Qwen receives a strict instruction: answer only from the provided document context.
-7. The API returns the answer plus source information.
+Security features currently used:
 
-This user ID filter is very important: it prevents one user from getting answers from another user's PDFs.
+- Passwords are hashed
+- Passwords are not stored as plain text
+- JWT protects private routes
+- API requests require authentication where appropriate
+- Database queries filter by current user ID
+- Stored PDF filenames are unique
+- PDF upload type is restricted
+- Upload size is limited to 10 MB
+- File deletion validates the upload path
+- Secrets are stored through environment variables
 
----
+For a public production application, also add:
 
-## 12. Typical response from `/ask`
+- Rate limiting
+- HTTPS
+- Stronger file type validation
+- Malware scanning if appropriate
+- Structured logging
+- Database backups
+- Monitoring
+- Durable background workers
+- Secret management
 
-```json
-{
-  "answer": "The document says payment is due within 30 days.",
-  "sources": [
-    {
-      "chunk_id": 24,
-      "document_id": 13,
-      "filename": "work_order.pdf",
-      "distance": 0.18
-    }
-  ]
-}
-```
+22. PERFORMANCE
 
-Smaller `distance` usually means a more relevant source.
+Current performance optimizations include:
 
----
+- Top 2 relevant chunks instead of excessive context
+- Limited context size
+- Limited answer length
+- Reuse of the loaded Qwen model
+- Streaming responses
+- Background document processing
 
-## 13. Common problems and simple fixes
+For production workloads, replace FastAPI BackgroundTasks with a durable worker system such as Celery, RQ, or another queue.
 
-### `No relevant information found`
+23. COMMON PROBLEMS
+
+Problem:
+No relevant information found.
 
 Possible reasons:
 
-- Document is still `processing`
-- Embeddings are missing
-- Wrong `document_id`
+- Document is still processing
+- Embeddings were not generated
+- Wrong document ID
 - Document belongs to another user
-- PDF extraction gave empty/poor text
+- PDF extraction returned empty or poor text
 
-Fix: call `GET /documents/{id}` and make sure status is `ready` and `chunk_count` is more than 0.
+Fix:
 
-### `ModuleNotFoundError: app.services.embedding_service`
+Call:
 
-The real file name must match the import exactly. Current project uses:
+GET /documents/{id}
 
-```text
+Check that:
+
+processing_status = ready
+
+and:
+
+chunk_count > 0
+
+Problem:
+ModuleNotFoundError: app.services.embedding_service
+
+Cause:
+The import name does not match the actual filename.
+
+If the current file is:
+
 app/services/embedding_services.py
-```
 
-So imports must use:
+the import must match:
 
-```python
 from app.services.embedding_services import create_embedding
-```
 
-### `AttributeError: Document has no attribute processing_status`
+Problem:
+AttributeError: Document has no attribute processing_status
 
-Add `processing_status` inside the actual `Document` class in `app/models.py`, then create and apply an Alembic migration.
+Fix:
+Add processing_status to the actual Document model and create/apply the required Alembic migration.
 
-### `stored_filename is an invalid keyword argument`
+Problem:
+stored_filename is an invalid keyword argument
 
-Add `stored_filename` inside the actual `Document` class in `app/models.py`, then create and apply a migration.
+Fix:
+Add stored_filename to the actual Document model and create/apply the required Alembic migration.
 
-### `401 Unauthorized`
+Problem:
+401 Unauthorized
 
-Get a fresh token using login. Send it exactly like this:
+Fix:
+Get a fresh token from the login endpoint and send:
 
-```text
 Authorization: Bearer YOUR_ACCESS_TOKEN
-```
 
-### Browser says CORS error
+Problem:
+CORS error in browser
 
-Ensure backend has CORS middleware and is running on port 8000. Ensure frontend uses `http://127.0.0.1:8000` as its API base URL.
+Fix:
+Ensure the FastAPI CORS middleware allows the frontend origin and that the backend is running on port 8000.
 
-### Upload says `failed`
+Problem:
+Document upload becomes failed
 
-Check that Ollama is running and both models are downloaded:
+Fix:
+Make sure Ollama is running and both models are installed.
 
-```bash
+Run:
+
 ollama list
-```
 
-You should see `qwen2.5:1.5b` and `embeddinggemma`.
+Expected:
 
----
+qwen2.5:1.5b
+embeddinggemma
 
-## 14. Security rules already used
+24. FRONTEND REPOSITORY
 
-- Passwords are hashed, not saved as plain text.
-- JWT token protects private routes.
-- Queries filter data by current user ID.
-- Stored PDF filenames are unique.
-- File deletion checks that the path stays inside the upload folder.
-- Only PDFs are accepted.
-- Upload size is limited to 10 MB.
+Frontend repository:
 
-For a public production app, also add rate limiting, stronger file-type checking, logging, backups, HTTPS, and a durable worker queue.
+https://github.com/akshansh526/ai-rag-ui
 
----
+Backend repository:
 
-## 15. Hosting guide
+https://github.com/akshansh526/ai-rag-api
 
-### What can be free?
+25. SCREENSHOTS TO ADD
 
-| Part | Free option |
-|---|---|
-| React frontend | Cloudflare Pages or Vercel Hobby |
-| Local FastAPI + local Ollama | Run on your PC and expose with Cloudflare Tunnel |
-| Database for testing | Render free PostgreSQL, with its free-tier limitations |
+For a professional GitHub repository, add screenshots showing:
 
-Important: Your local Ollama model cannot run on normal static hosting. If FastAPI + Ollama stay on your PC, the computer must stay on.
+1. Login/Register page
+2. Dashboard
+3. PDF upload
+4. Document processing status
+5. Ready document
+6. Chat interface
+7. AI response
+8. Source information
+9. Swagger API documentation
 
-Good demo setup:
+Recommended README screenshot section:
 
-```text
-Cloudflare Pages → React frontend
-        ↓
-Cloudflare Tunnel → your PC
-        ↓
-FastAPI + PostgreSQL + Ollama
-```
+Login screen
+Dashboard
+PDF upload
+Chat interface
+AI answer and sources
+Swagger API documentation
 
-For an always-online public app, use a paid server with enough RAM/CPU/GPU, or replace the local model with a cloud AI API.
+26. DEPLOYMENT
 
----
+Possible demonstration architecture:
 
-## 16. Recommended next cleanup tasks
+React frontend
+    ->
+Cloudflare Pages or Vercel
+    ->
+FastAPI backend
+    ->
+PostgreSQL + pgvector
+    ->
+Ollama
 
-1. Remove old commented code from `main.py`, `documents.py`, `schema.py`, `rag_services.py`, and `search_service.py` after making a backup.
-2. Keep only one database-session definition in `database.py`.
-3. Rename files/imports consistently: use only `embedding_services.py` or only `embedding_service.py`.
-4. Add a `requirements.txt` file for backend dependencies.
-5. Add `.gitignore` entries for `.env`, `venv/`, `uploads/`, `node_modules/`, and `dist/`.
-6. Add tests for login, document ownership, upload, and `/ask`.
-7. Replace FastAPI background tasks with Celery/RQ/another queue before a real production launch.
+Important:
+Local Ollama cannot run on normal static hosting.
 
----
+If FastAPI and Ollama stay on a personal computer, that computer must remain online.
 
-## 17. One-line project summary
+For a public always-online application, deploy the backend and AI infrastructure to a server with enough CPU/RAM/GPU resources.
 
-**AI RAG Project is a private multi-user PDF chat application that uses FastAPI, PostgreSQL/pgvector, Ollama, and React to answer questions only from a user's uploaded documents.**
+Another option is to replace local Ollama with a cloud LLM provider.
+
+27. RECOMMENDED PROJECT CLEANUP
+
+Recommended future cleanup:
+
+1. Remove old commented-out code after creating a backup.
+2. Keep only one database session definition.
+3. Use consistent filenames and imports.
+4. Add requirements.txt.
+5. Ensure .gitignore excludes:
+   .env
+   venv/
+   uploads/
+   node_modules/
+   dist/
+6. Add automated tests.
+7. Add tests for:
+   authentication
+   document ownership
+   PDF upload
+   document deletion
+   RAG search
+   /ask
+8. Replace FastAPI BackgroundTasks with Celery/RQ before production.
+9. Add CI/CD.
+10. Add monitoring and structured logging.
+
+28. GITHUB SECURITY CHECKLIST
+
+Before pushing to GitHub, verify:
+
+.env is NOT tracked.
+
+venv is NOT tracked.
+
+uploads are NOT tracked.
+
+node_modules is NOT tracked.
+
+dist can be excluded if it is generated during build.
+
+No database passwords are present in source code.
+
+No JWT secret is present in source code.
+
+No API keys are present in source code.
+
+No private PDFs are committed.
+
+If a secret was accidentally committed, rotate the secret immediately.
+
+29. PROJECT SUMMARY
+
+AI RAG is a private multi-user PDF chat application built with FastAPI, PostgreSQL, pgvector, Ollama, Qwen and React.
+
+It allows authenticated users to upload PDF documents, process them into vector embeddings, search their documents semantically, and ask AI questions grounded only in their own uploaded content.
+
+The application includes:
+
+- Authentication
+- JWT authorization
+- PDF document management
+- Vector search
+- RAG
+- Local LLM inference
+- Chat history
+- Source tracking
+- User-level data isolation
+- Streaming AI responses
+- React frontend
+
+30. ONE-LINE PROJECT DESCRIPTION
+
+AI RAG is a secure multi-user PDF question-answering application using FastAPI, PostgreSQL/pgvector, Ollama and React to generate answers grounded in users' uploaded documents.
+
+31. AUTHOR
+
+Akshansh Kashyap
+
+Python Backend Developer
+FastAPI | Django | AI/RAG | PostgreSQL | Python
+
+GitHub:
+https://github.com/akshansh526
